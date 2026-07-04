@@ -1,0 +1,162 @@
+{
+  "rabbit_version": "3.13.0",
+  "rabbitmq_version": "3.13.0",
+  "product_name": "RabbitMQ",
+  "vhosts": [
+    { "name": "/" }
+  ],
+
+  "exchanges": [
+    {
+      "name": "content.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "moderation.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "engagement.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+
+  "queues": [
+    {
+      "name": "moderation.content-created.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "moderation.content-created.retry.q"
+      }
+    },
+    {
+      "name": "moderation.content-created.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "moderation.content-created.q"
+      }
+    },
+    {
+      "name": "moderation.content-created.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+
+    {
+      "name": "feed.moderation-decision.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "feed.moderation-decision.retry.q"
+      }
+    },
+    {
+      "name": "feed.moderation-decision.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "feed.moderation-decision.q"
+      }
+    },
+    {
+      "name": "feed.moderation-decision.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+
+    {
+      "name": "notification.moderation-decision.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.moderation-decision.retry.q"
+      }
+    },
+    {
+      "name": "notification.moderation-decision.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.moderation-decision.q"
+      }
+    },
+    {
+      "name": "notification.moderation-decision.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    }
+  ],
+
+  "bindings": [
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "moderation.content-created.q",
+      "destination_type": "queue",
+      "routing_key": "content.*.created",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "feed.moderation-decision.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.*.*",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "notification.moderation-decision.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.*.rejected",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "notification.moderation-decision.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.*.flagged",
+      "arguments": {}
+    }
+  ]
+}

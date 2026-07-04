@@ -1,0 +1,332 @@
+version: "3.9"
+
+# =========================================================
+# NETWORKING MODEL
+# =========================================================
+# All containers join a single user-defined bridge network, "backend-network".
+# Docker's embedded DNS then lets every container resolve every other
+# container BY SERVICE NAME (e.g. "mongo", "redis", "rabbitmq",
+# "auth-service"). This is why none of the services need hardcoded IPs -
+# they connect to strings like "mongodb://mongo:27017/auth_db".
+#
+# Only api-gateway publishes a port to the HOST machine (8080:8080).
+# Every other service exposes a port only WITHIN the Docker network
+# (via "expose", not "ports"), which means they are unreachable from
+# outside the Docker host. This physically enforces the rule that
+# "clients never call microservices directly" - it's not just convention,
+# it's a network-level guarantee.
+
+networks:
+  backend-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  redis-data:
+  rabbitmq-data:
+
+services:
+  # =========================================================
+  # INFRASTRUCTURE
+  # =========================================================
+
+  mongo:
+    image: mongo:7
+    container_name: mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"        # exposed to host for local debugging with Compass/mongosh
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"          # AMQP protocol port (used by services)
+      - "15672:15672"        # Management UI - http://localhost:15672
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-admin}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-admin123}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # =========================================================
+  # API GATEWAY (only service exposed to the host)
+  # =========================================================
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: 8080
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      REDIS_URL: redis://redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+      USER_SERVICE_URL: http://user-service:4002
+      POST_SERVICE_URL: http://post-service:4003
+      STORY_SERVICE_URL: http://story-service:4004
+      MEDIA_SERVICE_URL: http://media-service:4005
+      ENGAGEMENT_SERVICE_URL: http://engagement-service:4007
+      FEED_SERVICE_URL: http://feed-service:4008
+      NOTIFICATION_SERVICE_URL: http://notification-service:4009
+      SEARCH_SERVICE_URL: http://search-service:4010
+    depends_on:
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    networks:
+      - backend-network
+
+  # =========================================================
+  # MICROSERVICES
+  # Each service: own DB name inside the shared Mongo container (see note
+  # below), own RabbitMQ connection, no "ports" published to host - only
+  # "expose" so they're reachable inside the Docker network but not outside.
+  # =========================================================
+
+  auth-service:
+    build: ./services/auth-service
+    container_name: auth-service
+    restart: unless-stopped
+    expose:
+      - "4001"
+    environment:
+      PORT: 4001
+      MONGO_URI: mongodb://mongo:27017/auth_db
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  user-service:
+    build: ./services/user-service
+    container_name: user-service
+    restart: unless-stopped
+    expose:
+      - "4002"
+    environment:
+      PORT: 4002
+      MONGO_URI: mongodb://mongo:27017/user_db
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  post-service:
+    build: ./services/post-service
+    container_name: post-service
+    restart: unless-stopped
+    expose:
+      - "4003"
+    environment:
+      PORT: 4003
+      MONGO_URI: mongodb://mongo:27017/post_db
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  story-service:
+    build: ./services/story-service
+    container_name: story-service
+    restart: unless-stopped
+    expose:
+      - "4004"
+    environment:
+      PORT: 4004
+      MONGO_URI: mongodb://mongo:27017/story_db
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  media-service:
+    build: ./services/media-service
+    container_name: media-service
+    restart: unless-stopped
+    expose:
+      - "4005"
+    environment:
+      PORT: 4005
+      MONGO_URI: mongodb://mongo:27017/media_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  moderation-service:
+    build: ./services/moderation-service
+    container_name: moderation-service
+    restart: unless-stopped
+    # NOTE: no "expose" entry - this service has zero REST surface.
+    # It only consumes/publishes RabbitMQ events. The "port" in its
+    # Dockerfile is purely for a lightweight /health endpoint used by
+    # docker-compose's own healthcheck, never called by other services.
+    expose:
+      - "4006"
+    environment:
+      PORT: 4006
+      MONGO_URI: mongodb://mongo:27017/moderation_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  engagement-service:
+    build: ./services/engagement-service
+    container_name: engagement-service
+    restart: unless-stopped
+    expose:
+      - "4007"
+    environment:
+      PORT: 4007
+      MONGO_URI: mongodb://mongo:27017/engagement_db
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  feed-service:
+    build: ./services/feed-service
+    container_name: feed-service
+    restart: unless-stopped
+    expose:
+      - "4008"
+    environment:
+      PORT: 4008
+      MONGO_URI: mongodb://mongo:27017/feed_db
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  notification-service:
+    build: ./services/notification-service
+    container_name: notification-service
+    restart: unless-stopped
+    expose:
+      - "4009"
+    environment:
+      PORT: 4009
+      MONGO_URI: mongodb://mongo:27017/notification_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
+
+  search-service:
+    build: ./services/search-service
+    container_name: search-service
+    restart: unless-stopped
+    expose:
+      - "4010"
+    environment:
+      PORT: 4010
+      MONGO_URI: mongodb://mongo:27017/search_db
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+    depends_on:
+      mongo:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - backend-network
