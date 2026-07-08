@@ -66,6 +66,7 @@ services:
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: rabbitmq
+    hostname: rabbitmq
     restart: unless-stopped
     ports:
       - "5672:5672"          # AMQP protocol port (used by services)
@@ -84,6 +85,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # Start a background task to dynamically provision the user once RabbitMQ is up
+        (
+          echo "[rabbitmq-setup] Waiting for RabbitMQ to start..."
+          until rabbitmqctl await_startup > /dev/null 2>&1; do
+            sleep 2
+          done
+          echo "[rabbitmq-setup] RabbitMQ is up. Provisioning admin user..."
+          
+          USER="$$RABBITMQ_DEFAULT_USER"
+          PASS="$$RABBITMQ_DEFAULT_PASS"
+          
+          # Create user if not exists
+          rabbitmqctl add_user "$$USER" "$$PASS" || true
+          # Force set password to match the latest values from .env
+          rabbitmqctl change_password "$$USER" "$$PASS"
+          # Set tags
+          rabbitmqctl set_user_tags "$$USER" administrator
+          # Set permissions
+          rabbitmqctl set_permissions -p / "$$USER" ".*" ".*" ".*"
+          
+          echo "[rabbitmq-setup] Provisioning complete."
+        ) &
+        
+        # Start standard RabbitMQ server process
+        exec docker-entrypoint.sh rabbitmq-server
+
 
   # =========================================================
   # API GATEWAY (only service exposed to the host)
@@ -157,6 +187,7 @@ services:
       MONGO_URI: mongodb://mongo:27017/user_db
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      DEV_BYPASS_AUTH: "true"
     depends_on:
       mongo:
         condition: service_healthy
