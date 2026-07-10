@@ -159,6 +159,8 @@ services:
     restart: unless-stopped
     expose:
       - "4001"
+    ports:
+      - "4001:4001"
     environment:
       PORT: 4001
       MONGO_URI: mongodb://mongo:27017/auth_db
@@ -204,11 +206,14 @@ services:
     restart: unless-stopped
     expose:
       - "4003"
+    ports:
+      - "4003:4003"
     environment:
       PORT: 4003
       MONGO_URI: mongodb://mongo:27017/post_db
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      DEV_BYPASS_AUTH: "true"
     depends_on:
       mongo:
         condition: service_healthy

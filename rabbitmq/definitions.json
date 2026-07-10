@@ -169,6 +169,34 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "post-service.moderation-decision.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "post-service.moderation-decision.retry.q"
+      }
+    },
+    {
+      "name": "post-service.moderation-decision.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "post-service.moderation-decision.q"
+      }
+    },
+    {
+      "name": "post-service.moderation-decision.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
 
@@ -179,6 +207,14 @@
       "destination": "moderation.content-created.q",
       "destination_type": "queue",
       "routing_key": "content.*.created",
+      "arguments": {}
+    },
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "moderation.content-created.q",
+      "destination_type": "queue",
+      "routing_key": "content.*.updated",
       "arguments": {}
     },
     {
@@ -211,6 +247,14 @@
       "destination": "user-service.auth-registered.q",
       "destination_type": "queue",
       "routing_key": "auth.user.registered",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "post-service.moderation-decision.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.post.*",
       "arguments": {}
     }
   ]
