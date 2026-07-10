@@ -225,6 +225,118 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "notification.events.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.events.retry.q"
+      }
+    },
+    {
+      "name": "notification.events.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "notification.events.q"
+      }
+    },
+    {
+      "name": "notification.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "feed-service.post-sync.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "feed-service.post-sync.retry.q"
+      }
+    },
+    {
+      "name": "feed-service.post-sync.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "feed-service.post-sync.q"
+      }
+    },
+    {
+      "name": "feed-service.post-sync.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "feed-service.follow-sync.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "feed-service.follow-sync.retry.q"
+      }
+    },
+    {
+      "name": "feed-service.follow-sync.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "feed-service.follow-sync.q"
+      }
+    },
+    {
+      "name": "feed-service.follow-sync.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "search-service.post-sync.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "search-service.post-sync.retry.q"
+      }
+    },
+    {
+      "name": "search-service.post-sync.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "search-service.post-sync.q"
+      }
+    },
+    {
+      "name": "search-service.post-sync.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
 
@@ -305,6 +417,126 @@
       "source": "moderation.events",
       "vhost": "/",
       "destination": "engagement-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.post.*",
+      "arguments": {}
+    },
+    {
+      "source": "user.events",
+      "vhost": "/",
+      "destination": "notification.events.q",
+      "destination_type": "queue",
+      "routing_key": "user.followed",
+      "arguments": {}
+    },
+    {
+      "source": "engagement.events",
+      "vhost": "/",
+      "destination": "notification.events.q",
+      "destination_type": "queue",
+      "routing_key": "engagement.like.created",
+      "arguments": {}
+    },
+    {
+      "source": "engagement.events",
+      "vhost": "/",
+      "destination": "notification.events.q",
+      "destination_type": "queue",
+      "routing_key": "engagement.comment.created",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "notification.events.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.*.rejected",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "notification.events.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.*.flagged",
+      "arguments": {}
+    },
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "feed-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "content.post.created",
+      "arguments": {}
+    },
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "feed-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "content.post.updated",
+      "arguments": {}
+    },
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "feed-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "content.post.deleted",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "feed-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.post.*",
+      "arguments": {}
+    },
+    {
+      "source": "user.events",
+      "vhost": "/",
+      "destination": "feed-service.follow-sync.q",
+      "destination_type": "queue",
+      "routing_key": "user.followed",
+      "arguments": {}
+    },
+    {
+      "source": "user.events",
+      "vhost": "/",
+      "destination": "feed-service.follow-sync.q",
+      "destination_type": "queue",
+      "routing_key": "user.unfollowed",
+      "arguments": {}
+    },
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "search-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "content.post.created",
+      "arguments": {}
+    },
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "search-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "content.post.updated",
+      "arguments": {}
+    },
+    {
+      "source": "content.events",
+      "vhost": "/",
+      "destination": "search-service.post-sync.q",
+      "destination_type": "queue",
+      "routing_key": "content.post.deleted",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "search-service.post-sync.q",
       "destination_type": "queue",
       "routing_key": "moderation.post.*",
       "arguments": {}

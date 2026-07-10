@@ -276,11 +276,14 @@ services:
     # docker-compose's own healthcheck, never called by other services.
     expose:
       - "4006"
+    ports:
+      - "4006:4006"
     environment:
       PORT: 4006
       MONGO_URI: mongodb://mongo:27017/moderation_db
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
       OPENAI_API_KEY: ${OPENAI_API_KEY}
+      DEV_BYPASS_AUTH: "true"
     depends_on:
       mongo:
         condition: service_healthy
@@ -319,11 +322,14 @@ services:
     restart: unless-stopped
     expose:
       - "4008"
+    ports:
+      - "4008:4008"
     environment:
       PORT: 4008
       MONGO_URI: mongodb://mongo:27017/feed_db
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      DEV_BYPASS_AUTH: "true"
     depends_on:
       mongo:
         condition: service_healthy
@@ -340,10 +346,13 @@ services:
     restart: unless-stopped
     expose:
       - "4009"
+    ports:
+      - "4009:4009"
     environment:
       PORT: 4009
       MONGO_URI: mongodb://mongo:27017/notification_db
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      DEV_BYPASS_AUTH: "true"
     depends_on:
       mongo:
         condition: service_healthy
@@ -358,10 +367,13 @@ services:
     restart: unless-stopped
     expose:
       - "4010"
+    ports:
+      - "4010:4010"
     environment:
       PORT: 4010
       MONGO_URI: mongodb://mongo:27017/search_db
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-admin}:${RABBITMQ_PASS:-admin123}@rabbitmq:5672
+      DEV_BYPASS_AUTH: "true"
     depends_on:
       mongo:
         condition: service_healthy
