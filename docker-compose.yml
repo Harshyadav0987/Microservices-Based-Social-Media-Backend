@@ -254,6 +254,8 @@ services:
     restart: unless-stopped
     expose:
       - "4005"
+    ports:
+      - "4005:4005"
     environment:
       PORT: 4005
       MONGO_URI: mongodb://mongo:27017/media_db
@@ -261,6 +263,7 @@ services:
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+      DEV_BYPASS_AUTH: "true"
     depends_on:
       mongo:
         condition: service_healthy
