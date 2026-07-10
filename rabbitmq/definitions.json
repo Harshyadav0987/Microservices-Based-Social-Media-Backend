@@ -337,6 +337,62 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "story-service.follow-sync.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "story-service.follow-sync.retry.q"
+      }
+    },
+    {
+      "name": "story-service.follow-sync.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "story-service.follow-sync.q"
+      }
+    },
+    {
+      "name": "story-service.follow-sync.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "story-service.moderation-decision.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "story-service.moderation-decision.retry.q"
+      }
+    },
+    {
+      "name": "story-service.moderation-decision.retry.q",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 30000,
+        "x-dead-letter-exchange": "",
+        "x-dead-letter-routing-key": "story-service.moderation-decision.q"
+      }
+    },
+    {
+      "name": "story-service.moderation-decision.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
 
@@ -539,6 +595,30 @@
       "destination": "search-service.post-sync.q",
       "destination_type": "queue",
       "routing_key": "moderation.post.*",
+      "arguments": {}
+    },
+    {
+      "source": "user.events",
+      "vhost": "/",
+      "destination": "story-service.follow-sync.q",
+      "destination_type": "queue",
+      "routing_key": "user.followed",
+      "arguments": {}
+    },
+    {
+      "source": "user.events",
+      "vhost": "/",
+      "destination": "story-service.follow-sync.q",
+      "destination_type": "queue",
+      "routing_key": "user.unfollowed",
+      "arguments": {}
+    },
+    {
+      "source": "moderation.events",
+      "vhost": "/",
+      "destination": "story-service.moderation-decision.q",
+      "destination_type": "queue",
+      "routing_key": "moderation.story.*",
       "arguments": {}
     }
   ]
